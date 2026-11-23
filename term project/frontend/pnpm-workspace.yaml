@@ -1,0 +1,11 @@
+allowBuilds:
+  canvas: true
+  core-js: false
+  es5-ext: true
+  esbuild: false
+  fsevents: true
+  protobufjs: false
+  sharp: false
+  uglifyjs-webpack-plugin: true
+  unrs-resolver: false
+  workerd: false
