@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch Alerts — Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="bar">
+    <div><h1>Dashboard</h1><div class="muted">Signed in as <strong id="email"></strong></div></div>
+    <button class="secondary" id="logout">Log out</button>
+  </header>
+
+  <section class="card">
+    <h2>AI rule parser</h2>
+    <p class="muted">Sample product: <strong id="product-title"></strong></p>
+    <table>
+      <thead><tr><th>ID</th><th>Variant</th><th>Price</th><th>Available</th></tr></thead>
+      <tbody id="variants"></tbody>
+    </table>
+    <label for="text">Your watch request</label>
+    <textarea id="text" rows="3" maxlength="500">tell me when the black one in size 10 drops under $80</textarea>
+    <div class="row"><button id="parse">Parse rule</button></div>
+    <p id="parse-err" class="err" role="alert"></p>
+    <div id="result" hidden>
+      <p id="explanation"></p>
+      <pre id="rule"></pre>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Change password</h2>
+    <form id="pw-form">
+      <label for="pw-current">Current password</label>
+      <input id="pw-current" type="password" required autocomplete="current-password">
+      <label for="pw-new">New password (8+ characters)</label>
+      <input id="pw-new" type="password" required autocomplete="new-password">
+      <div class="row"><button type="submit" class="secondary">Change password</button></div>
+      <p id="pw-msg" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Your API usage</h2>
+    <p>Total requests: <strong id="total">–</strong> · AI requests: <strong id="ai">–</strong></p>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="user.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+import { NextFunction, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import { config } from './config';
+import { pool } from './db';
+
+export interface AuthUser {
+  id: number;
+  role: 'user' | 'admin';
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
+
+export const COOKIE_NAME = 'token';
+export const COOKIE_MAX_AGE_MS = 60 * 60 * 1000;
+
+export const cookieOptions = {
+  httpOnly: true,
+  secure: config.isProd,
+  sameSite: 'lax' as const,
+  path: '/',
+};
+
+export function signToken(user: AuthUser & { tokenVersion: number }): string {
+  return jwt.sign({ sub: user.id, role: user.role, v: user.tokenVersion }, config.jwtSecret, { expiresIn: '1h' });
+}
+
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) return res.status(401).json({ error: 'Not authenticated' });
+  try {
+    const payload = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
+    const id = Number(payload.sub);
+    if (!Number.isInteger(id)) throw new Error('bad sub');
+    // Re-check the DB: token must match the user's current token_version (bumped on password change)
+    const { rows } = await pool.query('SELECT role, token_version FROM users WHERE id = $1', [id]);
+    if (!rows[0] || rows[0].token_version !== payload.v) throw new Error('stale token');
+    req.user = { id, role: rows[0].role };
+    next();
+  } catch {
+    res.status(401).json({ error: 'Not authenticated' });
+  }
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+  next();
+}
