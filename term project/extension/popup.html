@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Watch Alerts</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="icons/icon32.png" alt="" width="20" height="20"><span>Watch Alerts</span></div>
+    <nav class="tabs" id="tabs" hidden>
+      <button class="tab active" data-view="chat" type="button">Watch</button>
+      <button class="tab" data-view="list" type="button">My watches <span class="count" id="watch-count"></span></button>
+    </nav>
+    <button class="icon-btn" id="logout" type="button" title="Log out" hidden>⎋</button>
+  </header>
+
+  <!-- Sign in -->
+  <section class="view" id="view-login" hidden>
+    <div class="auth">
+      <h1 id="auth-title">Sign in</h1>
+      <p class="muted">Get notified when Shopify products come back in stock or drop in price.</p>
+      <form id="auth-form" novalidate>
+        <label for="auth-email">Email</label>
+        <input id="auth-email" type="email" autocomplete="email" required>
+        <label for="auth-password">Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" required>
+        <p class="err" id="auth-err" role="alert"></p>
+        <button class="primary wide" id="auth-submit" type="submit">Sign in</button>
+      </form>
+      <p class="muted small center">
+        <span id="auth-switch-text">New here?</span>
+        <button class="link" id="auth-switch" type="button">Create an account</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- Chat -->
+  <section class="view" id="view-chat" hidden>
+    <div class="product" id="product" hidden>
+      <img id="product-img" alt="" width="44" height="44">
+      <div class="product-text">
+        <div class="product-title" id="product-title"></div>
+        <div class="muted small" id="product-meta"></div>
+      </div>
+    </div>
+
+    <div class="empty" id="no-product" hidden>
+      <div class="empty-icon">🛍️</div>
+      <h2>Open a product page</h2>
+      <p class="muted">Go to a product on any Shopify store, then click the Watch Alerts icon again.</p>
+    </div>
+
+    <div class="messages" id="messages" aria-live="polite"></div>
+
+    <div class="chips" id="chips" hidden>
+      <button class="chip" type="button" data-text="Tell me when this is back in stock">Back in stock</button>
+      <button class="chip" type="button" data-text="Tell me about any price drop on this">Any price drop</button>
+      <button class="chip" type="button" id="chip-form">Use a form instead</button>
+    </div>
+
+    <form class="manual" id="manual" hidden>
+      <label for="m-variant">Variant</label>
+      <select id="m-variant"></select>
+      <label for="m-condition">Notify me when</label>
+      <select id="m-condition">
+        <option value="back_in_stock">It's back in stock</option>
+        <option value="price_below">The price drops below…</option>
+        <option value="any_price_drop">The price drops at all</option>
+      </select>
+      <div id="m-threshold-row" hidden>
+        <label for="m-threshold">Target price</label>
+        <input id="m-threshold" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="80.00">
+      </div>
+      <div class="row">
+        <button class="ghost" type="button" id="m-cancel">Cancel</button>
+        <button class="primary" type="submit">Save watch</button>
+      </div>
+    </form>
+
+    <form class="composer" id="composer" hidden>
+      <textarea id="input" rows="1" maxlength="500" placeholder="e.g. tell me when the black one in size 10 drops under $80"></textarea>
+      <button class="send" id="send" type="submit" title="Send" aria-label="Send">➤</button>
+    </form>
+  </section>
+
+  <!-- Watchlist -->
+  <section class="view" id="view-list" hidden>
+    <div class="list-head">
+      <span class="muted small" id="list-status"></span>
+      <button class="ghost small" id="check-now" type="button">Check now</button>
+    </div>
+    <ul class="watches" id="watches"></ul>
+    <div class="empty" id="no-watches" hidden>
+      <div class="empty-icon">🔔</div>
+      <h2>No watches yet</h2>
+      <p class="muted">Open a Shopify product and tell me what you're waiting for.</p>
+    </div>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
