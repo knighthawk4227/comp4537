@@ -23,7 +23,8 @@ alertsRouter.get('/api/v1/alerts', requireAuth, async (req, res) => {
   res.json(rows);
 });
 
-const seenSchema = z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) });
+// BIGSERIAL ids arrive as strings from pg; accept either form.
+const seenSchema = z.object({ ids: z.array(z.coerce.number().int().positive()).min(1).max(100) });
 
 alertsRouter.post('/api/v1/alerts/seen', requireAuth, async (req, res) => {
   const p = seenSchema.safeParse(req.body);
