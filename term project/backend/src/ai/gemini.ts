@@ -3,6 +3,7 @@ import { AiProviderError, ParseFn } from './types';
 
 const SYSTEM = `You convert a shopper's watch request into a structured rule for ONE product.
 Choose the single variant the shopper means, using the provided variant list. Use the variant's "id" exactly.
+If the request does not say which variant, use selectedVariantId when it is given.
 condition is one of: "back_in_stock" (notify when an unavailable variant becomes available),
 "price_below" (notify when price drops under a given amount), "any_price_drop" (notify on any price decrease).
 thresholdCents is the amount in integer cents and is ONLY for "price_below"; otherwise null.
@@ -30,10 +31,10 @@ async function call(body: string): Promise<Response> {
   );
 }
 
-export const parseWithGemini: ParseFn = async (text, product) => {
+export const parseWithGemini: ParseFn = async (text, product, selectedVariantId) => {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM }] },
-    contents: [{ role: 'user', parts: [{ text: JSON.stringify({ request: text, product }) }] }],
+    contents: [{ role: 'user', parts: [{ text: JSON.stringify({ request: text, product, selectedVariantId: selectedVariantId ?? null }) }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0 },
   });
   try {

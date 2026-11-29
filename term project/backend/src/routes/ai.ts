@@ -24,6 +24,8 @@ const requestSchema = z.object({
       .min(1)
       .max(250),
   }),
+  // Variant currently selected on the product page; a hint when the request names none.
+  selectedVariantId: z.string().max(100).optional(),
 });
 
 const CONDITIONS = ['back_in_stock', 'price_below', 'any_price_drop'] as const;
@@ -33,11 +35,12 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 aiRouter.post('/api/v1/ai/parse-rule', requireAuth, aiLimiter, async (req, res) => {
   const parsed = requestSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid request: text (max 500 chars) and product with 1-250 variants required' });
-  const { text, product } = parsed.data;
+  const { text, product, selectedVariantId } = parsed.data;
+  const selected = product.variants.some((v) => v.id === selectedVariantId) ? selectedVariantId : undefined;
 
   let raw: unknown;
   try {
-    raw = await parseRuleWithProvider(text, product);
+    raw = await parseRuleWithProvider(text, product, selected);
   } catch (err) {
     console.error('AI provider error:', (err as Error).message);
     return res.status(502).json({ error: 'The AI service is unavailable right now. Please try again.' });

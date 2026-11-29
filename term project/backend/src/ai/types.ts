@@ -9,4 +9,4 @@ export interface Product {
   variants: Variant[];
 }
 export class AiProviderError extends Error {}
-export type ParseFn = (text: string, product: Product) => Promise<unknown>;
+export type ParseFn = (text: string, product: Product, selectedVariantId?: string) => Promise<unknown>;
