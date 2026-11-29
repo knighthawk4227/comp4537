@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth';
 import { meRouter } from './routes/me';
 import { aiRouter } from './routes/ai';
 import { rulesRouter } from './routes/rules';
+import { alertsRouter } from './routes/alerts';
 
 export const app = express();
 
@@ -25,6 +26,7 @@ app.get('/api/v1/health', (_req, res) => {
 app.use(authRouter);
 app.use(meRouter);
 app.use(aiRouter);
+app.use(alertsRouter);
 app.use(rulesRouter);
 
 app.use((_req, res) => {

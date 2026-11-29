@@ -40,3 +40,15 @@ ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS last_available    BOOLEAN;
 ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS last_checked_at   TIMESTAMPTZ;
 ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS triggered_at      TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS watch_rules_user_idx ON watch_rules (user_id);
+
+-- Triggered alerts, picked up by the Chrome extension (chrome.notifications)
+CREATE TABLE IF NOT EXISTS alerts (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rule_id     INT REFERENCES watch_rules(id) ON DELETE CASCADE,
+  message     TEXT NOT NULL,
+  url         TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS alerts_user_unseen_idx ON alerts (user_id) WHERE seen_at IS NULL;

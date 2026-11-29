@@ -16,6 +16,13 @@ export const config = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+  // Public URL of our UCP agent profile (served by this API at /.well-known/ucp/agent-profile.json).
+  // Empty = skip UCP and use the Ajax product API only.
+  agentProfileUrl: process.env.AGENT_PROFILE_URL ?? '',
+  checker: {
+    enabled: process.env.CHECKER_ENABLED !== 'false',
+    intervalMinutes: Math.max(1, Number(process.env.CHECK_INTERVAL_MINUTES ?? 15)),
+  },
   ai: {
     provider: process.env.AI_PROVIDER ?? 'gemini',
     model: required('AI_MODEL'),
