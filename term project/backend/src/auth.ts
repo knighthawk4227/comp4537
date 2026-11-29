@@ -27,12 +27,21 @@ export const cookieOptions = {
   path: '/',
 };
 
-export function signToken(user: AuthUser & { tokenVersion: number }): string {
-  return jwt.sign({ sub: user.id, role: user.role, v: user.tokenVersion }, config.jwtSecret, { expiresIn: '1h' });
+export const BEARER_TTL = '30d';
+
+export function signToken(user: AuthUser & { tokenVersion: number }, expiresIn: '1h' | typeof BEARER_TTL = '1h'): string {
+  return jwt.sign({ sub: user.id, role: user.role, v: user.tokenVersion }, config.jwtSecret, { expiresIn });
+}
+
+// Browser web client uses the HttpOnly cookie; the Chrome extension sends `Authorization: Bearer <jwt>`.
+function readToken(req: Request): string | undefined {
+  const header = req.get('authorization');
+  if (header?.startsWith('Bearer ')) return header.slice(7).trim() || undefined;
+  return req.cookies?.[COOKIE_NAME];
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const token = req.cookies?.[COOKIE_NAME];
+  const token = readToken(req);
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
   try {
     const payload = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;

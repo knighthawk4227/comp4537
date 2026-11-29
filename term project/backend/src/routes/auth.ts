@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { pool } from '../db';
-import { COOKIE_MAX_AGE_MS, COOKIE_NAME, cookieOptions, requireAuth, signToken } from '../auth';
+import { BEARER_TTL, COOKIE_MAX_AGE_MS, COOKIE_NAME, cookieOptions, requireAuth, signToken } from '../auth';
 import { rateLimit } from '../rateLimit';
 
 export const authRouter = Router();
@@ -33,17 +33,32 @@ authRouter.post('/api/v1/auth/register', limiter, async (req, res) => {
   res.status(201).json({ email, role: 'user' });
 });
 
-authRouter.post('/api/v1/auth/login', limiter, async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(401).json({ error: 'Invalid email or password' });
+async function checkCredentials(body: unknown) {
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) return null;
   const { email, password } = parsed.data;
   const { rows } = await pool.query('SELECT id, email, role, password_hash, token_version FROM users WHERE email = $1', [email]);
   const user = rows[0];
   const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
-  if (!user || !ok) return res.status(401).json({ error: 'Invalid email or password' });
+  return user && ok ? user : null;
+}
+
+authRouter.post('/api/v1/auth/login', limiter, async (req, res) => {
+  const user = await checkCredentials(req.body);
+  if (!user) return res.status(401).json({ error: 'Invalid email or password' });
   res.locals.userId = user.id;
   res.cookie(COOKIE_NAME, signToken({ id: user.id, role: user.role, tokenVersion: user.token_version }), { ...cookieOptions, maxAge: COOKIE_MAX_AGE_MS });
   res.json({ email: user.email, role: user.role });
+});
+
+// Token login for the Chrome extension: returns a longer-lived bearer token in the body.
+// Revoked by changing the password (token_version bump), same as cookie sessions.
+authRouter.post('/api/v1/auth/token', limiter, async (req, res) => {
+  const user = await checkCredentials(req.body);
+  if (!user) return res.status(401).json({ error: 'Invalid email or password' });
+  res.locals.userId = user.id;
+  const token = signToken({ id: user.id, role: user.role, tokenVersion: user.token_version }, BEARER_TTL);
+  res.json({ token, email: user.email, role: user.role });
 });
 
 authRouter.post('/api/v1/auth/logout', (_req, res) => {

@@ -11,6 +11,11 @@ export const config = {
   databaseUrl: required('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
   clientOrigin: required('CLIENT_ORIGIN'),
+  // Optional comma-separated chrome-extension://<id> origins allowed by CORS
+  extensionOrigins: (process.env.EXTENSION_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   ai: {
     provider: process.env.AI_PROVIDER ?? 'gemini',
     model: required('AI_MODEL'),
