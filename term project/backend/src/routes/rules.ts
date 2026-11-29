@@ -2,37 +2,82 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../db';
 import { requireAuth } from '../auth';
+import { isValidShopDomain } from '../shopify/domain';
 
 export const rulesRouter = Router();
+
+export const MAX_WATCHES_PER_USER = 50;
 
 const bodySchema = z
   .object({
     inputText: z.string().trim().min(1).max(500),
-    variantId: z.string().max(100),
+    variantId: z.string().regex(/^\d{1,20}$/, 'variantId must be a numeric Shopify id'),
     condition: z.enum(['back_in_stock', 'price_below', 'any_price_drop']),
-    thresholdCents: z.number().int().positive().nullish(),
+    thresholdCents: z.number().int().positive().max(100_000_000).nullish(),
+    shopDomain: z.string().trim().toLowerCase().max(253).refine(isValidShopDomain, 'Invalid shop domain'),
+    productId: z.string().regex(/^\d{1,20}$/),
+    productHandle: z.string().max(255).regex(/^[\p{L}\p{N}_-]+$/u),
+    productTitle: z.string().trim().min(1).max(200),
+    variantTitle: z.string().trim().max(200),
+    priceCents: z.number().int().nonnegative(),
+    currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
+    available: z.boolean(),
   })
   .refine((r) => (r.condition === 'price_below' ? r.thresholdCents != null : true));
+
+const COLUMNS = `id, input_text AS "inputText", variant_id AS "variantId", condition,
+  threshold_cents AS "thresholdCents", shop_domain AS "shopDomain", product_handle AS "productHandle",
+  product_title AS "productTitle", variant_title AS "variantTitle", currency,
+  start_price_cents AS "startPriceCents", last_price_cents AS "lastPriceCents",
+  last_available AS "lastAvailable", last_checked_at AS "lastCheckedAt",
+  triggered_at AS "triggeredAt", created_at AS "createdAt"`;
 
 rulesRouter.post('/api/v1/rules', requireAuth, async (req, res) => {
   const p = bodySchema.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: 'Invalid rule' });
   const r = p.data;
+  const threshold = r.condition === 'price_below' ? r.thresholdCents : null;
+  const userId = req.user!.id;
+
+  const { rows: counts } = await pool.query('SELECT COUNT(*)::int AS n FROM watch_rules WHERE user_id = $1', [userId]);
+  if (counts[0].n >= MAX_WATCHES_PER_USER) {
+    return res.status(409).json({ error: `You can watch at most ${MAX_WATCHES_PER_USER} items. Remove one first.` });
+  }
+  const { rowCount: dup } = await pool.query(
+    `SELECT 1 FROM watch_rules WHERE user_id = $1 AND shop_domain = $2 AND variant_id = $3
+       AND condition = $4 AND threshold_cents IS NOT DISTINCT FROM $5 AND triggered_at IS NULL`,
+    [userId, r.shopDomain, r.variantId, r.condition, threshold],
+  );
+  if (dup) return res.status(409).json({ error: 'You are already watching this.' });
+
   const { rows } = await pool.query(
-    `INSERT INTO watch_rules (user_id, input_text, variant_id, condition, threshold_cents)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, input_text AS "inputText", variant_id AS "variantId", condition, threshold_cents AS "thresholdCents", created_at AS "createdAt"`,
-    [req.user!.id, r.inputText, r.variantId, r.condition, r.condition === 'price_below' ? r.thresholdCents : null],
+    `INSERT INTO watch_rules (user_id, input_text, variant_id, condition, threshold_cents, shop_domain, product_id,
+       product_handle, product_title, variant_title, currency, start_price_cents, last_price_cents, last_available)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13)
+     RETURNING ${COLUMNS}`,
+    [
+      userId,
+      r.inputText,
+      r.variantId,
+      r.condition,
+      threshold,
+      r.shopDomain,
+      r.productId,
+      r.productHandle,
+      r.productTitle,
+      r.variantTitle,
+      r.currency ?? null,
+      r.priceCents,
+      r.available,
+    ],
   );
   res.status(201).json(rows[0]);
 });
 
 rulesRouter.get('/api/v1/rules', requireAuth, async (req, res) => {
-  const { rows } = await pool.query(
-    `SELECT id, input_text AS "inputText", variant_id AS "variantId", condition, threshold_cents AS "thresholdCents", created_at AS "createdAt"
-     FROM watch_rules WHERE user_id = $1 ORDER BY id DESC`,
-    [req.user!.id],
-  );
+  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM watch_rules WHERE user_id = $1 ORDER BY id DESC`, [
+    req.user!.id,
+  ]);
   res.json(rows);
 });
 

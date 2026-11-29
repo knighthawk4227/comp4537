@@ -2,8 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../auth';
 import { AiProviderError, parseRuleWithProvider } from '../ai';
+import { rateLimit } from '../rateLimit';
 
 export const aiRouter = Router();
+// AI calls cost money: cap per signed-in user (requireAuth runs first)
+const aiLimiter = rateLimit(30, 10 * 60 * 1000, (req) => `u${req.user?.id}`);
 
 const requestSchema = z.object({
   text: z.string().trim().min(1).max(500),
@@ -19,7 +22,7 @@ const requestSchema = z.object({
         }),
       )
       .min(1)
-      .max(50),
+      .max(250),
   }),
 });
 
@@ -27,9 +30,9 @@ const CONDITIONS = ['back_in_stock', 'price_below', 'any_price_drop'] as const;
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-aiRouter.post('/api/v1/ai/parse-rule', requireAuth, async (req, res) => {
+aiRouter.post('/api/v1/ai/parse-rule', requireAuth, aiLimiter, async (req, res) => {
   const parsed = requestSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Invalid request: text (max 500 chars) and product with 1-50 variants required' });
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid request: text (max 500 chars) and product with 1-250 variants required' });
   const { text, product } = parsed.data;
 
   let raw: unknown;

@@ -26,3 +26,17 @@ CREATE TABLE IF NOT EXISTS watch_rules (
   threshold_cents INT CHECK (threshold_cents > 0),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Watches are tied to a real Shopify product (added for the Chrome extension)
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS shop_domain     TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS product_id      TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS product_handle  TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS product_title   TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS variant_title   TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS currency        TEXT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS start_price_cents INT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS last_price_cents  INT;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS last_available    BOOLEAN;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS last_checked_at   TIMESTAMPTZ;
+ALTER TABLE watch_rules ADD COLUMN IF NOT EXISTS triggered_at      TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS watch_rules_user_idx ON watch_rules (user_id);
