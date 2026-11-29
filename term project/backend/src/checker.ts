@@ -19,6 +19,7 @@ interface WatchRow {
   currency: string | null;
   start_price_cents: number;
   last_available: boolean | null;
+  last_checked_at: Date | null;
 }
 
 const money = (cents: number, currency?: string | null) =>
@@ -75,16 +76,21 @@ async function processWatch(w: WatchRow, state: VariantState | undefined) {
     await pool.query('UPDATE watch_rules SET last_checked_at = now() WHERE id = $1', [w.id]);
     return;
   }
-  const message = evaluate(w, state);
+  // First server check sets the baseline: the browser's snapshot may be in a different
+  // currency/market than ours, so transition-based conditions start from this reading.
+  const first = w.last_checked_at == null;
+  const message = first && w.condition !== 'price_below' ? null : evaluate(w, state);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     // triggered_at IS NULL guard makes the alert idempotent even if two checks overlap.
     const upd = await client.query(
       `UPDATE watch_rules SET last_price_cents = $2, last_available = $3, last_checked_at = now(),
-         currency = COALESCE(currency, $4), triggered_at = CASE WHEN $5::boolean THEN now() ELSE triggered_at END
+         currency = COALESCE(currency, $4),
+         start_price_cents = CASE WHEN $6::boolean THEN $2 ELSE start_price_cents END,
+         triggered_at = CASE WHEN $5::boolean THEN now() ELSE triggered_at END
        WHERE id = $1 AND triggered_at IS NULL`,
-      [w.id, state.priceCents, state.available, state.currency ?? null, message != null],
+      [w.id, state.priceCents, state.available, state.currency ?? null, message != null, first],
     );
     if (message && upd.rowCount) {
       await client.query('INSERT INTO alerts (user_id, rule_id, message, url) VALUES ($1, $2, $3, $4)', [
