@@ -41,7 +41,7 @@ productsRouter.get('/api/v1/products/lookup', requireAuth, lookupLimiter, async 
   } catch (err) {
     const status = err instanceof FetchError ? err.status : undefined;
     if (status === 404) return res.status(404).json({ error: 'Product not found on that store' });
-    return res.status(502).json({ error: 'Could not read that store. Is it a Shopify store?' });
+    return res.status(503).json({ error: 'Could not read that store. Is it a Shopify store?' });
   }
   if (!data || !Array.isArray(data.variants) || !data.variants.length || data.id == null) {
     return res.status(422).json({ error: 'That page is not a Shopify product' });

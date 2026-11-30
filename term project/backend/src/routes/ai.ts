@@ -43,7 +43,7 @@ aiRouter.post('/api/v1/ai/parse-rule', requireAuth, aiLimiter, async (req, res) 
     raw = await parseRuleWithProvider(text, product, selected);
   } catch (err) {
     console.error('AI provider error:', (err as Error).message);
-    return res.status(502).json({ error: 'The AI service is unavailable right now. Please try again.' });
+    return res.status(503).json({ error: 'The AI service is unavailable right now. Please try again.' });
   }
 
   const ids = new Set(product.variants.map((v) => v.id));
