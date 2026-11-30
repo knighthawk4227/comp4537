@@ -9,45 +9,93 @@
 <body>
 <main>
   <header class="bar">
-    <div><h1>Dashboard</h1><div class="muted">Signed in as <strong id="email"></strong></div></div>
-    <button class="secondary" id="logout">Log out</button>
+    <div><h1>Dashboard</h1><div class="muted">Signed in as <strong id="who"></strong></div></div>
+    <div class="row tight">
+      <a id="admin-link" class="button secondary" href="admin.html" hidden>Admin dashboard</a>
+      <button class="secondary" id="logout">Log out</button>
+    </div>
   </header>
 
   <section class="card">
-    <h2>AI rule parser</h2>
-    <p class="muted">Sample product: <strong id="product-title"></strong></p>
-    <table>
-      <thead><tr><th>ID</th><th>Variant</th><th>Price</th><th>Available</th></tr></thead>
-      <tbody id="variants"></tbody>
-    </table>
-    <label for="text">Your watch request</label>
-    <textarea id="text" rows="3" maxlength="500">tell me when the black one in size 10 drops under $80</textarea>
-    <div class="row"><button id="parse">Parse rule</button></div>
-    <p id="parse-err" class="err" role="alert"></p>
-    <div id="result" hidden>
-      <p id="explanation"></p>
-      <pre id="rule"></pre>
+    <h2>Your API usage</h2>
+    <p>Total requests: <strong id="total">–</strong> · AI requests: <strong id="ai">–</strong> · <span id="remaining" class="muted"></span></p>
+    <p id="usage-warning" class="warning" role="alert" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>1. Product</h2>
+    <form id="lookup-form" novalidate>
+      <label for="product-url">Shopify product URL</label>
+      <input id="product-url" type="url" maxlength="2000"
+             placeholder="https://www.allbirds.com/products/womens-superlight-tree-runners-natural-black">
+      <div class="row">
+        <button type="submit" class="secondary">Load product</button>
+        <button type="button" class="secondary" id="use-sample">Use sample product</button>
+      </div>
+      <p id="lookup-msg" role="alert"></p>
+    </form>
+    <p><strong id="product-title"></strong> <span id="product-source" class="muted"></span></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Variant ID</th><th>Variant</th><th>Price</th><th>Available</th></tr></thead>
+        <tbody id="variants"></tbody>
+      </table>
     </div>
   </section>
 
   <section class="card">
+    <h2>2. Describe your watch (AI)</h2>
+    <form id="parse-form" novalidate>
+      <label for="text">Your watch request</label>
+      <textarea id="text" rows="3" maxlength="500">tell me when size 8 drops under $50</textarea>
+      <div class="row"><button type="submit" id="parse">Parse with AI</button></div>
+      <p id="parse-msg" role="alert"></p>
+    </form>
+    <div id="result" hidden>
+      <p><strong>AI result:</strong> <span id="explanation"></span></p>
+      <pre id="rule"></pre>
+      <div class="row"><button id="save-watch">Save this watch</button></div>
+      <p id="save-msg" role="alert"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="bar">
+      <h2>3. My watches</h2>
+      <button class="secondary" id="check-now">Check prices now</button>
+    </header>
+    <p id="watches-msg" role="alert"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Product</th><th>Rule</th><th>Status</th><th>Last price</th><th></th></tr></thead>
+        <tbody id="watches"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="bar">
+      <h2>Alerts</h2>
+      <button class="secondary" id="mark-seen">Mark all seen</button>
+    </header>
+    <ul id="alerts" class="plain"></ul>
+    <p id="alerts-msg" role="alert"></p>
+  </section>
+
+  <section class="card">
     <h2>Change password</h2>
-    <form id="pw-form">
+    <form id="pw-form" novalidate>
       <label for="pw-current">Current password</label>
       <input id="pw-current" type="password" required autocomplete="current-password">
       <label for="pw-new">New password (8+ characters)</label>
-      <input id="pw-new" type="password" required autocomplete="new-password">
+      <input id="pw-new" type="password" required minlength="8" autocomplete="new-password">
       <div class="row"><button type="submit" class="secondary">Change password</button></div>
       <p id="pw-msg" role="alert"></p>
     </form>
   </section>
-
-  <section class="card">
-    <h2>Your API usage</h2>
-    <p>Total requests: <strong id="total">–</strong> · AI requests: <strong id="ai">–</strong></p>
-  </section>
 </main>
 <script src="config.js"></script>
+<script src="messages.js"></script>
 <script src="api.js"></script>
 <script src="user.js"></script>
 </body>

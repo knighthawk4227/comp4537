@@ -52,3 +52,16 @@ CREATE TABLE IF NOT EXISTS alerts (
   seen_at     TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS alerts_user_unseen_idx ON alerts (user_id) WHERE seen_at IS NULL;
+
+-- Display name shown in the admin dashboard (optional: the extension registers without one)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+
+-- Every request is logged (admin endpoint stats); only "counted" ones use the 20 free calls.
+-- Auth (register/login/logout/token), health, docs and CORS preflights are not counted.
+ALTER TABLE api_usage ADD COLUMN IF NOT EXISTS counted BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE INDEX IF NOT EXISTS api_usage_user_counted_idx ON api_usage (user_id) WHERE counted;
+-- Backfill rows logged before the "counted" column existed (idempotent)
+UPDATE api_usage SET counted = FALSE
+WHERE counted AND (endpoint IN ('/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/auth/token',
+                                '/api/v1/auth/logout', '/api/v1/health', '(unmatched)')
+                   OR method = 'OPTIONS');

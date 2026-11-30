@@ -2,8 +2,8 @@ import bcrypt from 'bcrypt';
 import { initDb, pool } from './db';
 
 const accounts = [
-  { email: 'john@john.com', password: '123', role: 'user' },
-  { email: 'admin@admin.com', password: '111', role: 'admin' },
+  { name: 'John', email: 'john@john.com', password: '123', role: 'user' },
+  { name: 'Admin', email: 'admin@admin.com', password: '111', role: 'admin' },
 ];
 
 async function main() {
@@ -11,8 +11,9 @@ async function main() {
   for (const a of accounts) {
     const hash = await bcrypt.hash(a.password, 12);
     await pool.query(
-      'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING',
-      [a.email, hash, a.role],
+      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO UPDATE SET name = COALESCE(users.name, EXCLUDED.name)`,
+      [a.name, a.email, hash, a.role],
     );
   }
   console.log('Seeded demo accounts');

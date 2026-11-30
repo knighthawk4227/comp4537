@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from './config';
 import { pool } from './db';
+import { attachUsageHeaders } from './usage';
 
 export interface AuthUser {
   id: number;
@@ -51,10 +52,11 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const { rows } = await pool.query('SELECT role, token_version FROM users WHERE id = $1', [id]);
     if (!rows[0] || rows[0].token_version !== payload.v) throw new Error('stale token');
     req.user = { id, role: rows[0].role };
-    next();
   } catch {
-    res.status(401).json({ error: 'Not authenticated' });
+    return res.status(401).json({ error: 'Not authenticated' });
   }
+  await attachUsageHeaders(req, res, req.user.id);
+  next();
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {

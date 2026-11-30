@@ -8,6 +8,8 @@ export const config = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProd: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT ?? 3000),
+  // Free API calls per user; past this the service continues but the client is warned
+  freeApiCalls: Math.max(1, Number(process.env.FREE_API_CALLS ?? 20) || 20),
   databaseUrl: required('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
   clientOrigin: required('CLIENT_ORIGIN'),

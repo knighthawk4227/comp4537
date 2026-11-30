@@ -88,3 +88,59 @@ rulesRouter.delete('/api/v1/rules/:id', requireAuth, async (req, res) => {
   if (!rowCount) return res.status(404).json({ error: 'Not found' });
   res.json({ ok: true });
 });
+
+function parseId(raw: string): number | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+rulesRouter.get('/api/v1/rules/:id', requireAuth, async (req, res) => {
+  const id = parseId(req.params.id as string);
+  if (id == null) return res.status(400).json({ error: 'Invalid id' });
+  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM watch_rules WHERE id = $1 AND user_id = $2`, [
+    id,
+    req.user!.id,
+  ]);
+  if (!rows[0]) return res.status(404).json({ error: 'Not found' });
+  res.json(rows[0]);
+});
+
+// Only these fields may change; .strict() rejects anything else (user_id, prices, product…),
+// which blocks mass assignment.
+const patchSchema = z
+  .object({
+    inputText: z.string().trim().min(1).max(500).optional(),
+    condition: z.enum(['back_in_stock', 'price_below', 'any_price_drop']).optional(),
+    thresholdCents: z.number().int().positive().max(100_000_000).nullable().optional(),
+  })
+  .strict()
+  .refine((b) => Object.keys(b).length > 0, 'Provide at least one of inputText, condition, thresholdCents');
+
+rulesRouter.patch('/api/v1/rules/:id', requireAuth, async (req, res) => {
+  const id = parseId(req.params.id as string);
+  if (id == null) return res.status(400).json({ error: 'Invalid id' });
+  const p = patchSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+
+  const { rows: current } = await pool.query(
+    'SELECT input_text, condition, threshold_cents FROM watch_rules WHERE id = $1 AND user_id = $2',
+    [id, req.user!.id],
+  );
+  if (!current[0]) return res.status(404).json({ error: 'Not found' });
+
+  const condition = p.data.condition ?? current[0].condition;
+  const threshold = condition === 'price_below' ? (p.data.thresholdCents ?? current[0].threshold_cents) : null;
+  if (condition === 'price_below' && threshold == null) {
+    return res.status(400).json({ error: 'thresholdCents is required for price_below' });
+  }
+  const inputText = p.data.inputText ?? current[0].input_text;
+
+  // Changing a watch re-arms it from the latest known price.
+  const { rows } = await pool.query(
+    `UPDATE watch_rules SET input_text = $3, condition = $4, threshold_cents = $5, triggered_at = NULL,
+       start_price_cents = COALESCE(last_price_cents, start_price_cents)
+     WHERE id = $1 AND user_id = $2 RETURNING ${COLUMNS}`,
+    [id, req.user!.id, inputText, condition, threshold],
+  );
+  res.json(rows[0]);
+});

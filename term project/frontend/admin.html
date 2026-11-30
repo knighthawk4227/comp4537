@@ -9,18 +9,38 @@
 <body>
 <main>
   <header class="bar">
-    <h1>Admin — Users</h1>
-    <button class="secondary" id="logout">Log out</button>
+    <div><h1>Admin dashboard</h1><div class="muted">Signed in as <strong id="who"></strong></div></div>
+    <div class="row tight">
+      <a class="button secondary" href="user.html">My watches</a>
+      <button class="secondary" id="refresh">Refresh</button>
+      <button class="secondary" id="logout">Log out</button>
+    </div>
   </header>
+  <p id="msg" class="err" role="alert"></p>
+
   <section class="card">
-    <table>
-      <thead><tr><th>Email</th><th>Role</th><th>Created</th><th>Total requests</th></tr></thead>
-      <tbody id="users"></tbody>
-    </table>
-    <p id="msg" class="err" role="alert"></p>
+    <h2>Table A — API endpoint statistics</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Method</th><th>Endpoint</th><th class="num">Total requests</th></tr></thead>
+        <tbody id="endpoints"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Table B — User API consumption</h2>
+    <p class="muted">Counted calls only (register, login, logout and docs are free). Users over the free limit are highlighted.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>User</th><th>Email</th><th>Role</th><th class="num">Total requests</th></tr></thead>
+        <tbody id="users"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 <script src="config.js"></script>
+<script src="messages.js"></script>
 <script src="api.js"></script>
 <script src="admin.js"></script>
 </body>
