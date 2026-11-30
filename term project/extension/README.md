@@ -24,6 +24,6 @@ For a local backend, set `API_BASE` in `config.js` to `http://localhost:3000`.
 | `activeTab`, `scripting` | Read the current product's public JSON, only after you click the icon |
 | `storage` | Keep your sign-in token |
 | `alarms`, `notifications` | Check for new alerts and show them |
-| host `api.mitchellschoolwork.net` | Talk to our API |
+| host `watchalerts-api.fal.sh` | Talk to our API |
 
-Privacy policy: https://app.mitchellschoolwork.net/privacy.html
+Privacy policy: https://watchalerts.fal.sh/privacy.html

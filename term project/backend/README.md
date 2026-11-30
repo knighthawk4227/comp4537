@@ -32,14 +32,22 @@ The schema (`db/schema.sql`) is applied automatically on startup.
 ## Seed accounts
 `john@john.com` / `123` (user), `admin@admin.com` / `111` (admin). Passwords stored as bcrypt (cost 12).
 
-## Deploy
-Copy the project to the server, create `backend/.env` with production values
-(`NODE_ENV=production`, `CLIENT_ORIGIN=https://app.mitchellschoolwork.net`), run
-`docker compose up -d --build api db` and the seed command, then proxy
-`api.mitchellschoolwork.net` to `127.0.0.1:3000` with nginx (see `deploy/`).
+## Deploy (Cloudflare Tunnel)
+Production runs at **https://watchalerts.fal.sh** (client) and **https://watchalerts-api.fal.sh** (API).
+Both hostnames are one level under `fal.sh`, so Cloudflare's universal certificate covers them, and
+they are the same site, so the `SameSite=Lax` session cookie is sent cross-origin.
+
+1. Copy the project to the server (e.g. `/root/watchalerts`) and create `backend/.env` from
+   `.env.example` with real secrets (`openssl rand -hex 32` for `JWT_SECRET`).
+2. In the project root create `.env` with
+   `COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.tunnel.yml` (and `TUNNEL_NETWORK` if
+   cloudflared's network isn't `network_default`).
+3. `docker compose up -d --build` then `docker compose exec api node dist/seed.js`.
+4. Add both hostnames to the tunnel ingress (see `deploy/docker-compose.tunnel.yml`), run
+   `cloudflared tunnel route dns <tunnel> <hostname>` for each, and restart cloudflared.
 
 ## API documentation
-Swagger UI is served by the API at **`/doc/`** (e.g. https://api.mitchellschoolwork.net/doc/), and the
+Swagger UI is served by the API at **`/doc/`** (e.g. https://watchalerts-api.fal.sh/doc/), and the
 raw OpenAPI 3 spec at `/doc/openapi.json`. The spec lives in `src/openapi.ts`.
 
 ## Endpoints (all under `/api/v1`)

@@ -65,7 +65,7 @@ export function safeFetchJson(rawUrl: string, req: SafeRequest = {}): Promise<un
         timeout: req.timeoutMs ?? 5000,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'WatchAlerts/1.0 (+https://api.mitchellschoolwork.net)',
+          'User-Agent': 'WatchAlerts/1.0',
           ...(req.body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(req.body) } : {}),
           ...req.headers,
         },

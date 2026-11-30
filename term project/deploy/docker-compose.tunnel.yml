@@ -1,0 +1,28 @@
+# Production overlay for a host that exposes services through a Cloudflare Tunnel.
+# Use with:  COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.tunnel.yml  (set in the root .env)
+#
+# - No host ports are published (the host's 3000/8080 may be taken); cloudflared reaches the
+#   containers over its Docker network instead.
+# - Tunnel ingress (cloudflared config.yml):
+#     watchalerts.fal.sh      -> http://watchalerts-web:80
+#     watchalerts-api.fal.sh  -> http://watchalerts-api:3000
+#   Cloudflare terminates HTTPS, so browsers only ever talk HTTPS to both origins.
+services:
+  api:
+    ports: !reset []
+    networks:
+      default: {}
+      tunnel:
+        aliases: [watchalerts-api]
+
+  web:
+    ports: !reset []
+    networks:
+      default: {}
+      tunnel:
+        aliases: [watchalerts-web]
+
+networks:
+  tunnel:
+    external: true
+    name: ${TUNNEL_NETWORK:-network_default}
